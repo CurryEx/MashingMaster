@@ -1,7 +1,8 @@
-import { Component, signal, computed, HostListener, inject, OnDestroy } from '@angular/core';
+import { Component, signal, computed, HostListener, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { KeyBinding, NoteEvent } from './services/types';
 import { StreamChartComponent } from './components/stream-chart.component';
+import { BpmChartComponent, BpmPoint } from './components/bpm-chart.component';
 
 type AppState = 'setup' | 'active';
 type InputMode = 'physical' | 'touch';
@@ -9,7 +10,7 @@ type InputMode = 'physical' | 'touch';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, StreamChartComponent],
+  imports: [CommonModule, StreamChartComponent, BpmChartComponent],
   templateUrl: './app.component.html'
 })
 export class AppComponent implements OnDestroy {
@@ -19,7 +20,7 @@ export class AppComponent implements OnDestroy {
   inputMode = signal<InputMode>('physical');
 
   bindingState = signal<0 | 1 | 2>(0); // 0 = none, 1 = binding key 1, 2 = binding key 2
-  
+
   // Configuration
   key1 = signal<KeyBinding | null>(null);
   key2 = signal<KeyBinding | null>(null);
@@ -32,15 +33,15 @@ export class AppComponent implements OnDestroy {
   events = signal<NoteEvent[]>([]);
   totalHits = computed(() => this.events().length);
   errors = computed(() => this.events().filter(e => e.isError).length);
-  
+
   // Metrics
   startTime = 0;
-  
+
   // BPM Calculation
   bpm = computed(() => {
     const evs = this.events();
     if (evs.length < 5) return 0;
-    
+
     // Look at last 20 events
     const subset = evs.slice(-20);
     if (subset.length < 2) return 0;
@@ -48,21 +49,54 @@ export class AppComponent implements OnDestroy {
     const start = subset[0].startTime;
     const end = subset[subset.length - 1].startTime;
     const durationSeconds = (end - start) / 1000;
-    
+
     if (durationSeconds === 0) return 0;
-    
+
     const hits = subset.length;
-    // Standard stream is 1/4 notes. 
+    // Standard stream is 1/4 notes.
     const rawBpm = (hits / 4) / (durationSeconds / 60);
     return Math.min(999, rawBpm);
   });
-  
+
   peakBpm = signal(0);
+
+  // BPM History for Chart
+  bpmHistory = computed<BpmPoint[]>(() => {
+    const evs = this.events();
+    const history: BpmPoint[] = [];
+
+    for (let i = 0; i < evs.length; i++) {
+        // Window of max 20 events
+        const subsetStart = Math.max(0, i - 19);
+        const subset = evs.slice(subsetStart, i + 1);
+
+        if (subset.length < 5) {
+             history.push({ time: evs[i].startTime, bpm: 0 });
+             continue;
+        }
+
+        const start = subset[0].startTime;
+        const end = subset[subset.length - 1].startTime;
+        const durationSec = (end - start) / 1000;
+
+        if (durationSec <= 0) {
+            history.push({ time: evs[i].startTime, bpm: 0 });
+            continue;
+        }
+
+        const hits = subset.length;
+        // 1/4 notes BPM
+        const val = (hits / 4) / (durationSec / 60);
+        history.push({ time: evs[i].startTime, bpm: Math.min(999, val) });
+    }
+
+    return history;
+  });
 
   // Stability Stats
   avgGapLR = computed(() => {
     // Gap when transitioning from Left (1) to Right (2)
-    const valid = this.events().filter((e, i, arr) => 
+    const valid = this.events().filter((e, i, arr) =>
       e.keyId === 2 && i > 0 && arr[i-1].keyId === 1 && e.gapFromPrevious !== undefined
     );
     if (valid.length === 0) return 0;
@@ -71,7 +105,7 @@ export class AppComponent implements OnDestroy {
 
   avgGapRL = computed(() => {
     // Gap when transitioning from Right (2) to Left (1)
-    const valid = this.events().filter((e, i, arr) => 
+    const valid = this.events().filter((e, i, arr) =>
       e.keyId === 1 && i > 0 && arr[i-1].keyId === 2 && e.gapFromPrevious !== undefined
     );
     if (valid.length === 0) return 0;
@@ -82,7 +116,7 @@ export class AppComponent implements OnDestroy {
 
   @HostListener('window:keydown', ['$event'])
   handleKeyDown(event: KeyboardEvent) {
-    if (event.repeat) return; 
+    if (event.repeat) return;
 
     // Binding Mode
     if (this.appState() === 'setup' && this.setupStep() === 'binding') {
@@ -123,17 +157,17 @@ export class AppComponent implements OnDestroy {
   handleMouseDown(event: MouseEvent) {
     if (this.appState() === 'setup' && this.setupStep() === 'binding') {
       this.handleBindingInput('mouse', event.button, `Mouse ${event.button}`);
-      if (event.button === 2) event.preventDefault(); 
+      if (event.button === 2) event.preventDefault();
       return;
     }
 
     if (this.appState() === 'active' && this.inputMode() === 'physical') {
        const k1 = this.key1();
        const k2 = this.key2();
-       
+
        if (k1?.source === 'mouse' && k1.code === event.button) {
          this.processInput(1);
-         if(event.button !== 0) event.preventDefault(); 
+         if(event.button !== 0) event.preventDefault();
        } else if (k2?.source === 'mouse' && k2.code === event.button) {
          this.processInput(2);
          if(event.button !== 0) event.preventDefault();
@@ -172,22 +206,22 @@ export class AppComponent implements OnDestroy {
 
   handlePointerDown(event: PointerEvent, keyId: 1 | 2) {
     if (this.appState() !== 'active' || this.inputMode() !== 'touch') return;
-    
+
     // Prevent default to stop scrolling/mouse emulation
     event.preventDefault();
-    
+
     // Capture pointer to ensure we get the up event even if finger moves off
     (event.target as HTMLElement).setPointerCapture(event.pointerId);
-    
+
     this.processInput(keyId);
   }
 
   handlePointerUp(event: PointerEvent, keyId: 1 | 2) {
     if (this.appState() !== 'active' || this.inputMode() !== 'touch') return;
-    
+
     event.preventDefault();
     (event.target as HTMLElement).releasePointerCapture(event.pointerId);
-    
+
     this.releaseInput(keyId);
   }
 
@@ -216,7 +250,7 @@ export class AppComponent implements OnDestroy {
 
   preventKeyNav(e: KeyboardEvent) {
     if (this.bindingState() !== 0) {
-      e.preventDefault(); 
+      e.preventDefault();
     }
   }
 
@@ -225,7 +259,7 @@ export class AppComponent implements OnDestroy {
     if (state === 0) return;
 
     const binding: KeyBinding = { source, code, display };
-    
+
     if (state === 1) {
       this.key1.set(binding);
       if (!this.key2()) {
@@ -257,7 +291,7 @@ export class AppComponent implements OnDestroy {
 
   processInput(keyId: 1 | 2) {
     const now = Date.now();
-    
+
     if (keyId === 1) this.isKey1Pressed.set(true);
     else this.isKey2Pressed.set(true);
 
@@ -265,7 +299,7 @@ export class AppComponent implements OnDestroy {
     this.activeNotes.set(keyId, now);
 
     const prevEvents = this.events();
-    
+
     if (prevEvents.length === 0) {
       this.startTime = now;
       this.lastReleaseTime = null;
@@ -298,7 +332,7 @@ export class AppComponent implements OnDestroy {
 
   releaseInput(keyId: 1 | 2) {
     const now = Date.now();
-    
+
     if (keyId === 1) this.isKey1Pressed.set(false);
     else this.isKey2Pressed.set(false);
 
@@ -310,7 +344,7 @@ export class AppComponent implements OnDestroy {
       for (let i = newEvs.length - 1; i >= 0; i--) {
         if (newEvs[i].keyId === keyId && newEvs[i].endTime === undefined) {
           newEvs[i] = { ...newEvs[i], endTime: now };
-          
+
           if (i + 1 < newEvs.length) {
             newEvs[i+1] = {
               ...newEvs[i+1],

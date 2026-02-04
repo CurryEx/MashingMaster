@@ -134,6 +134,65 @@
           </div>
         </div>
 
+        <!-- Live Input visualizer (Interactive in Touch Mode) -->
+        <div class="grid grid-cols-2 gap-3 h-32 select-none">
+          <!-- Left Key Visualizer/Button -->
+          <div class="rounded-xl border-2 flex items-center justify-center transition-all duration-75 relative overflow-hidden"
+               (pointerdown)="handlePointerDown($event, 1)"
+               (pointerup)="handlePointerUp($event, 1)"
+               (pointercancel)="handlePointerUp($event, 1)"
+               [class.cursor-pointer]="inputMode() === 'touch'"
+               [style.touch-action]="inputMode() === 'touch' ? 'none' : 'auto'"
+               [class.bg-blue-500]="isKey1Pressed()"
+               [class.border-blue-500]="isKey1Pressed()"
+               [class.text-white]="isKey1Pressed()"
+               [class.bg-white]="!isKey1Pressed()"
+               [class.border-gray-200]="!isKey1Pressed() && inputMode() === 'physical'"
+               [class.border-blue-200]="!isKey1Pressed() && inputMode() === 'touch'"
+               [class.text-gray-400]="!isKey1Pressed()"
+               [class.active:scale-95]="inputMode() === 'touch'">
+
+            <span class="font-bold text-3xl z-10">L</span>
+
+            @if (inputMode() === 'touch' && !isKey1Pressed()) {
+              <div class="absolute inset-0 flex items-end justify-center pb-2 opacity-50">
+                <span class="text-xs uppercase tracking-widest text-blue-300">Tap</span>
+              </div>
+            }
+          </div>
+
+          <!-- Right Key Visualizer/Button -->
+          <div class="rounded-xl border-2 flex items-center justify-center transition-all duration-75 relative overflow-hidden"
+               (pointerdown)="handlePointerDown($event, 2)"
+               (pointerup)="handlePointerUp($event, 2)"
+               (pointercancel)="handlePointerUp($event, 2)"
+               [class.cursor-pointer]="inputMode() === 'touch'"
+               [style.touch-action]="inputMode() === 'touch' ? 'none' : 'auto'"
+               [class.bg-orange-500]="isKey2Pressed()"
+               [class.border-orange-500]="isKey2Pressed()"
+               [class.text-white]="isKey2Pressed()"
+               [class.bg-white]="!isKey2Pressed()"
+               [class.border-gray-200]="!isKey2Pressed() && inputMode() === 'physical'"
+               [class.border-orange-200]="!isKey2Pressed() && inputMode() === 'touch'"
+               [class.text-gray-400]="!isKey2Pressed()"
+               [class.active:scale-95]="inputMode() === 'touch'">
+
+            <span class="font-bold text-3xl z-10">R</span>
+
+            @if (inputMode() === 'touch' && !isKey2Pressed()) {
+              <div class="absolute inset-0 flex items-end justify-center pb-2 opacity-50">
+                <span class="text-xs uppercase tracking-widest text-orange-300">Tap</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        @if (inputMode() === 'touch') {
+          <div class="text-center text-xs text-gray-400">
+            请交替点击上方 L / R 区域进行测试
+          </div>
+        }
+
         <!-- Stability Analysis Card -->
         <div class="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
           <h3 class="text-gray-800 font-bold mb-4 flex items-center gap-2 text-sm">
@@ -181,86 +240,53 @@
           </div>
         </div>
 
-        <!-- Live Input visualizer (Interactive in Touch Mode) -->
-        <div class="grid grid-cols-2 gap-3 h-32 select-none">
-           <!-- Left Key Visualizer/Button -->
-           <div class="rounded-xl border-2 flex items-center justify-center transition-all duration-75 relative overflow-hidden"
-                (pointerdown)="handlePointerDown($event, 1)"
-                (pointerup)="handlePointerUp($event, 1)"
-                (pointercancel)="handlePointerUp($event, 1)"
-                [class.cursor-pointer]="inputMode() === 'touch'"
-                [style.touch-action]="inputMode() === 'touch' ? 'none' : 'auto'"
-                [class.bg-blue-500]="isKey1Pressed()"
-                [class.border-blue-500]="isKey1Pressed()"
-                [class.text-white]="isKey1Pressed()"
-                [class.bg-white]="!isKey1Pressed()"
-                [class.border-gray-200]="!isKey1Pressed() && inputMode() === 'physical'"
-                [class.border-blue-200]="!isKey1Pressed() && inputMode() === 'touch'"
-                [class.text-gray-400]="!isKey1Pressed()"
-                [class.active:scale-95]="inputMode() === 'touch'">
-
-             <span class="font-bold text-3xl z-10">L</span>
-
-             @if (inputMode() === 'touch' && !isKey1Pressed()) {
-               <div class="absolute inset-0 flex items-end justify-center pb-2 opacity-50">
-                 <span class="text-xs uppercase tracking-widest text-blue-300">Tap</span>
-               </div>
-             }
-           </div>
-
-           <!-- Right Key Visualizer/Button -->
-           <div class="rounded-xl border-2 flex items-center justify-center transition-all duration-75 relative overflow-hidden"
-                (pointerdown)="handlePointerDown($event, 2)"
-                (pointerup)="handlePointerUp($event, 2)"
-                (pointercancel)="handlePointerUp($event, 2)"
-                [class.cursor-pointer]="inputMode() === 'touch'"
-                [style.touch-action]="inputMode() === 'touch' ? 'none' : 'auto'"
-                [class.bg-orange-500]="isKey2Pressed()"
-                [class.border-orange-500]="isKey2Pressed()"
-                [class.text-white]="isKey2Pressed()"
-                [class.bg-white]="!isKey2Pressed()"
-                [class.border-gray-200]="!isKey2Pressed() && inputMode() === 'physical'"
-                [class.border-orange-200]="!isKey2Pressed() && inputMode() === 'touch'"
-                [class.text-gray-400]="!isKey2Pressed()"
-                [class.active:scale-95]="inputMode() === 'touch'">
-
-             <span class="font-bold text-3xl z-10">R</span>
-
-             @if (inputMode() === 'touch' && !isKey2Pressed()) {
-               <div class="absolute inset-0 flex items-end justify-center pb-2 opacity-50">
-                 <span class="text-xs uppercase tracking-widest text-orange-300">Tap</span>
-               </div>
-             }
-           </div>
-        </div>
-
-        @if (inputMode() === 'touch') {
-          <div class="text-center text-xs text-gray-400">
-            请交替点击上方 L / R 区域进行测试
-          </div>
-        }
       </div>
 
-      <!-- Right Column: Graph -->
-      <div class="lg:col-span-2 h-[500px] bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex flex-col">
-        <div class="flex justify-between items-center mb-4 px-2">
-          <h3 class="text-gray-800 font-bold text-sm">击打间隔分布图</h3>
-          <div class="flex items-center gap-4 text-xs text-gray-500">
-            <div class="flex items-center gap-1"><span class="w-3 h-3 bg-blue-500 rounded-sm"></span> 左手</div>
-            <div class="flex items-center gap-1"><span class="w-3 h-3 bg-orange-500 rounded-sm"></span> 右手</div>
-            <div class="flex items-center gap-1"><span class="w-3 h-3 bg-red-500 rounded-sm"></span> 失误</div>
+      <!-- Right Column: Graphs -->
+      <div class="lg:col-span-2 flex flex-col gap-4">
+
+        <!-- Stream Chart (Top) -->
+        <div class="h-[350px] bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex flex-col">
+          <div class="flex justify-between items-center mb-4 px-2">
+            <h3 class="text-gray-800 font-bold text-sm">击打间隔分布图</h3>
+            <div class="flex items-center gap-4 text-xs text-gray-500">
+              <div class="flex items-center gap-1"><span class="w-3 h-3 bg-blue-500 rounded-sm"></span> 左手</div>
+              <div class="flex items-center gap-1"><span class="w-3 h-3 bg-orange-500 rounded-sm"></span> 右手</div>
+              <div class="flex items-center gap-1"><span class="w-3 h-3 bg-red-500 rounded-sm"></span> 失误</div>
+            </div>
+          </div>
+
+          <div class="flex-grow w-full relative bg-gray-50 rounded border border-gray-100">
+             @if (events().length === 0) {
+               <div class="absolute inset-0 flex items-center justify-center text-gray-400 flex-col">
+                 <span class="text-4xl mb-2 opacity-50">📊</span>
+                 <p>等待输入...</p>
+               </div>
+             }
+             <app-stream-chart [data]="events()"></app-stream-chart>
           </div>
         </div>
 
-        <div class="flex-grow w-full relative bg-gray-50 rounded border border-gray-100">
-           @if (events().length === 0) {
-             <div class="absolute inset-0 flex items-center justify-center text-gray-400 flex-col">
-               <span class="text-4xl mb-2 opacity-50">📊</span>
-               <p>等待输入...</p>
-             </div>
-           }
-           <app-stream-chart [data]="events()"></app-stream-chart>
+        <!-- BPM Chart (Bottom) -->
+        <div class="h-[350px] bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex flex-col">
+          <div class="flex justify-between items-center mb-4 px-2">
+            <h3 class="text-gray-800 font-bold text-sm">BPM 变化趋势</h3>
+            <div class="text-xs text-gray-500">
+               基于最近 20 hits 的瞬时 BPM
+            </div>
+          </div>
+
+          <div class="flex-grow w-full relative bg-gray-50 rounded border border-gray-100">
+             @if (bpmHistory().length < 5) {
+               <div class="absolute inset-0 flex items-center justify-center text-gray-400 flex-col">
+                 <span class="text-4xl mb-2 opacity-50">📈</span>
+                 <p>等待更多数据...</p>
+               </div>
+             }
+             <app-bpm-chart [data]="bpmHistory()"></app-bpm-chart>
+          </div>
         </div>
+
       </div>
 
     </main>
