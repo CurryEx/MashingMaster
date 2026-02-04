@@ -1,0 +1,268 @@
+<div class="min-h-screen flex flex-col items-center p-4 md:p-8 text-slate-700">
+
+  <!-- Header -->
+  <header class="w-full max-w-5xl mb-8 flex flex-col md:flex-row justify-between items-center md:items-end border-b border-gray-200 pb-4">
+    <div class="mb-4 md:mb-0 text-center md:text-left">
+      <h1 class="text-3xl font-bold text-gray-800 tracking-tight">
+        交互大师 <span class="text-blue-500 text-lg font-normal ml-2">Mashing Master</span>
+      </h1>
+      <p class="text-gray-500 text-sm mt-1">测测你的交互是不是在乱糊</p>
+    </div>
+
+    <div class="flex gap-3">
+       @if (appState() !== 'setup') {
+         <button (click)="resetSession()"
+                 class="px-4 py-2 rounded bg-white hover:bg-gray-50 text-gray-700 font-medium transition-colors border border-gray-300 shadow-sm text-sm">
+           重置
+         </button>
+         <button (click)="reconfigureKeys()"
+                 class="px-4 py-2 rounded bg-white hover:bg-gray-50 text-gray-700 font-medium transition-colors border border-gray-300 shadow-sm text-sm">
+           返回设置
+         </button>
+       }
+    </div>
+  </header>
+
+  <!-- Setup State -->
+  @if (appState() === 'setup') {
+    <div class="w-full max-w-md bg-white p-8 rounded-xl shadow-lg border border-gray-100 text-center animate-fade-in">
+
+      <!-- Step 1: Mode Selection -->
+      @if (setupStep() === 'mode-select') {
+        <h2 class="text-2xl font-bold text-gray-800 mb-6">选择输入模式</h2>
+        <div class="space-y-4">
+           <button (click)="chooseMode('physical')"
+                   class="w-full p-6 rounded-xl border-2 border-gray-100 hover:border-blue-500 hover:bg-blue-50 transition-all group">
+             <div class="text-xl font-bold text-gray-700 group-hover:text-blue-600 mb-2">键盘/鼠标模式</div>
+             <p class="text-sm text-gray-500">不要大力拍打或滑动噢</p>
+           </button>
+
+           <button (click)="chooseMode('touch')"
+                   class="w-full p-6 rounded-xl border-2 border-gray-100 hover:border-blue-500 hover:bg-blue-50 transition-all group">
+             <div class="text-xl font-bold text-gray-700 group-hover:text-blue-600 mb-2">触屏模式</div>
+             <p class="text-sm text-gray-500">不可以打我噢</p>
+           </button>
+        </div>
+      }
+
+      <!-- Step 2: Key Binding (Only for Physical) -->
+      @if (setupStep() === 'binding') {
+        <div class="flex items-center justify-between mb-6">
+          <button (click)="backToModeSelect()" class="text-sm text-gray-400 hover:text-gray-600">
+            &larr; 返回
+          </button>
+          <h2 class="text-xl font-bold text-gray-800">键位绑定</h2>
+          <div class="w-8"></div> <!-- Spacer -->
+        </div>
+
+        <p class="text-gray-500 mb-6 text-sm">
+          请按下你想使用的两个按键 (键盘/鼠标)
+        </p>
+
+        <div class="space-y-4">
+          <!-- Key 1 Button -->
+          <button
+            (click)="startBinding(1)"
+            (keydown)="preventKeyNav($event)"
+            [class]="bindingState() === 1 ? 'ring-2 ring-blue-500 border-blue-500 bg-blue-50' : 'bg-gray-50 hover:bg-gray-100 border-gray-200'"
+            class="w-full p-5 rounded-lg border transition-all duration-200 flex flex-col items-center justify-center relative overflow-hidden">
+
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-500 mb-1">左键 / Key 1</span>
+            <span class="text-2xl font-mono text-gray-800">
+              @if (bindingState() === 1) {
+                <span class="animate-pulse text-blue-400">请按键...</span>
+              } @else {
+                {{ key1() ? key1()?.display : '未绑定' }}
+              }
+            </span>
+          </button>
+
+          <!-- Key 2 Button -->
+          <button
+            (click)="startBinding(2)"
+            (keydown)="preventKeyNav($event)"
+            [disabled]="!key1()"
+            [class]="bindingState() === 2 ? 'ring-2 ring-orange-400 border-orange-400 bg-orange-50' : 'bg-gray-50 hover:bg-gray-100 border-gray-200 disabled:opacity-50'"
+            class="w-full p-5 rounded-lg border transition-all duration-200 flex flex-col items-center justify-center relative overflow-hidden">
+
+            <span class="text-xs font-bold uppercase tracking-wider text-orange-500 mb-1">右键 / Key 2</span>
+            <span class="text-2xl font-mono text-gray-800">
+              @if (bindingState() === 2) {
+                <span class="animate-pulse text-orange-400">请按键...</span>
+              } @else {
+                {{ key2() ? key2()?.display : '未绑定' }}
+              }
+            </span>
+          </button>
+        </div>
+
+        @if (key1() && key2()) {
+          <button (click)="finishSetup()" class="mt-8 w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg shadow-md shadow-blue-200 transition-all">
+            要开始了哦
+          </button>
+        }
+      }
+    </div>
+  }
+
+  <!-- Active State -->
+  @if (appState() === 'active') {
+    <main class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fade-in">
+
+      <!-- Left Column: Metrics -->
+      <div class="lg:col-span-1 space-y-4">
+
+        <!-- Main Stats Card -->
+        <div class="bg-white border border-gray-200 rounded-xl p-6 shadow-sm relative overflow-hidden">
+          <div class="mb-6">
+            <h3 class="text-gray-400 text-xs font-bold uppercase tracking-wider">均速 (BPM 1/4)</h3>
+            <div class="text-5xl font-mono font-bold text-gray-800 mt-2">{{ bpm().toFixed(0) }}</div>
+            <div class="text-gray-400 text-sm mt-1">瞬时峰值 {{ peakBpm() }}</div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 border-t border-gray-100 pt-4">
+            <div>
+              <h3 class="text-gray-400 text-xs font-bold uppercase tracking-wider">失误</h3>
+              <div class="text-2xl font-mono text-red-500">{{ errors() }}</div>
+              <div class="text-xs text-gray-400">连按</div>
+            </div>
+            <div>
+              <h3 class="text-gray-400 text-xs font-bold uppercase tracking-wider">击打数</h3>
+              <div class="text-2xl font-mono text-emerald-500">{{ totalHits() }}</div>
+              <div class="text-xs text-gray-400">Total Hits</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stability Analysis Card -->
+        <div class="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+          <h3 class="text-gray-800 font-bold mb-4 flex items-center gap-2 text-sm">
+            <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+            左右手平衡性
+          </h3>
+
+          <div class="space-y-5">
+            <!-- Left -> Right Gap -->
+            <div>
+               <div class="flex justify-between text-xs mb-1 font-medium">
+                 <span class="text-blue-500">左 &#8594; 右 间隔</span>
+                 <span class="font-mono text-gray-600">{{ avgGapLR().toFixed(1) }}ms</span>
+               </div>
+               <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+                 <div class="h-full bg-blue-500 transition-all duration-300" [style.width]="getGapBarWidth(avgGapLR())"></div>
+               </div>
+            </div>
+
+            <!-- Right -> Left Gap -->
+            <div>
+               <div class="flex justify-between text-xs mb-1 font-medium">
+                 <span class="text-orange-500">右 &#8594; 左 间隔</span>
+                 <span class="font-mono text-gray-600">{{ avgGapRL().toFixed(1) }}ms</span>
+               </div>
+               <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+                 <div class="h-full bg-orange-400 transition-all duration-300" [style.width]="getGapBarWidth(avgGapRL())"></div>
+               </div>
+            </div>
+
+            <div class="pt-4 border-t border-gray-100 mt-2">
+              <div class="flex justify-between items-center">
+                <span class="text-xs text-gray-400 uppercase font-bold">短板分析</span>
+                @if (getBalanceDiff() > 5) {
+                   <span class="text-xs font-bold px-2 py-1 rounded bg-orange-50 text-orange-500 border border-orange-200">
+                     {{ getSlowerHand() }} 慢 (+{{ getBalanceDiff().toFixed(1) }}ms)
+                   </span>
+                } @else {
+                   <span class="text-xs font-bold px-2 py-1 rounded bg-emerald-50 text-emerald-600 border border-emerald-200">
+                     大神降临!
+                   </span>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Input visualizer (Interactive in Touch Mode) -->
+        <div class="grid grid-cols-2 gap-3 h-32 select-none">
+           <!-- Left Key Visualizer/Button -->
+           <div class="rounded-xl border-2 flex items-center justify-center transition-all duration-75 relative overflow-hidden"
+                (pointerdown)="handlePointerDown($event, 1)"
+                (pointerup)="handlePointerUp($event, 1)"
+                (pointercancel)="handlePointerUp($event, 1)"
+                [class.cursor-pointer]="inputMode() === 'touch'"
+                [style.touch-action]="inputMode() === 'touch' ? 'none' : 'auto'"
+                [class.bg-blue-500]="isKey1Pressed()"
+                [class.border-blue-500]="isKey1Pressed()"
+                [class.text-white]="isKey1Pressed()"
+                [class.bg-white]="!isKey1Pressed()"
+                [class.border-gray-200]="!isKey1Pressed() && inputMode() === 'physical'"
+                [class.border-blue-200]="!isKey1Pressed() && inputMode() === 'touch'"
+                [class.text-gray-400]="!isKey1Pressed()"
+                [class.active:scale-95]="inputMode() === 'touch'">
+
+             <span class="font-bold text-3xl z-10">L</span>
+
+             @if (inputMode() === 'touch' && !isKey1Pressed()) {
+               <div class="absolute inset-0 flex items-end justify-center pb-2 opacity-50">
+                 <span class="text-xs uppercase tracking-widest text-blue-300">Tap</span>
+               </div>
+             }
+           </div>
+
+           <!-- Right Key Visualizer/Button -->
+           <div class="rounded-xl border-2 flex items-center justify-center transition-all duration-75 relative overflow-hidden"
+                (pointerdown)="handlePointerDown($event, 2)"
+                (pointerup)="handlePointerUp($event, 2)"
+                (pointercancel)="handlePointerUp($event, 2)"
+                [class.cursor-pointer]="inputMode() === 'touch'"
+                [style.touch-action]="inputMode() === 'touch' ? 'none' : 'auto'"
+                [class.bg-orange-500]="isKey2Pressed()"
+                [class.border-orange-500]="isKey2Pressed()"
+                [class.text-white]="isKey2Pressed()"
+                [class.bg-white]="!isKey2Pressed()"
+                [class.border-gray-200]="!isKey2Pressed() && inputMode() === 'physical'"
+                [class.border-orange-200]="!isKey2Pressed() && inputMode() === 'touch'"
+                [class.text-gray-400]="!isKey2Pressed()"
+                [class.active:scale-95]="inputMode() === 'touch'">
+
+             <span class="font-bold text-3xl z-10">R</span>
+
+             @if (inputMode() === 'touch' && !isKey2Pressed()) {
+               <div class="absolute inset-0 flex items-end justify-center pb-2 opacity-50">
+                 <span class="text-xs uppercase tracking-widest text-orange-300">Tap</span>
+               </div>
+             }
+           </div>
+        </div>
+
+        @if (inputMode() === 'touch') {
+          <div class="text-center text-xs text-gray-400">
+            请交替点击上方 L / R 区域进行测试
+          </div>
+        }
+      </div>
+
+      <!-- Right Column: Graph -->
+      <div class="lg:col-span-2 h-[500px] bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex flex-col">
+        <div class="flex justify-between items-center mb-4 px-2">
+          <h3 class="text-gray-800 font-bold text-sm">击打间隔分布图</h3>
+          <div class="flex items-center gap-4 text-xs text-gray-500">
+            <div class="flex items-center gap-1"><span class="w-3 h-3 bg-blue-500 rounded-sm"></span> 左手</div>
+            <div class="flex items-center gap-1"><span class="w-3 h-3 bg-orange-500 rounded-sm"></span> 右手</div>
+            <div class="flex items-center gap-1"><span class="w-3 h-3 bg-red-500 rounded-sm"></span> 失误</div>
+          </div>
+        </div>
+
+        <div class="flex-grow w-full relative bg-gray-50 rounded border border-gray-100">
+           @if (events().length === 0) {
+             <div class="absolute inset-0 flex items-center justify-center text-gray-400 flex-col">
+               <span class="text-4xl mb-2 opacity-50">📊</span>
+               <p>等待输入...</p>
+             </div>
+           }
+           <app-stream-chart [data]="events()"></app-stream-chart>
+        </div>
+      </div>
+
+    </main>
+  }
+</div>

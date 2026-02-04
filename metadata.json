@@ -1,0 +1,5 @@
+{
+  "name": "Mashing Master",
+  "description": "专为音游玩家设计的交互能力测试工具，分析你的交互稳定性、BPM和左右手平衡性。",
+  "requestFramePermissions": []
+}
